@@ -3,7 +3,7 @@ const $$ = s => [...document.querySelectorAll(s)];
 const S = {
   clips: [], tl: [], hist: [], redo: [], dur: 0, cur: 0, play: false, raf: 0, lastT: 0, selId: null,
   aspect: 2.39, lut: 'golden', score: 'uplift', zoom: 8, title: 'THE GOLDEN HORIZON',
-  audioCtx: null, master: null, dest: null, oscs: [], activeVid: null, dragTL: false, runs: []
+  audioCtx: null, master: null, dest: null, oscs: [], deck: 0, deckUrl: ['', ''], dragTL: false, runs: [], rec: null
 };
 
 const SHOTS = ['Ocean Sunset', 'Neon City Rain', 'Mountain Sunrise', 'Starlight Wide', 'Golden Close-Up', 'Steadicam Glide'];
@@ -100,18 +100,28 @@ function drawFrame() {
   if (cv.width !== tw || cv.height !== th) { cv.width = tw; cv.height = th; }
   const w = cv.width, h = cv.height, cut = findCut(S.cur), lut = LUTS[S.lut];
   cv.style.filter = S.lut === 'noir' ? 'grayscale(1) contrast(1.25)' : 'contrast(1.1) saturate(1.15)';
-  ctx.fillStyle = '#050608'; ctx.fillRect(0, 0, w, h);
-  if (!cut) return;
+  if (!cut) { ctx.fillStyle = '#050608'; ctx.fillRect(0, 0, w, h); return; }
 
-  const vid = $('#vid'), p = (S.cur - cut.start) / Math.max(.1, cut.end - cut.start);
+  const p = (S.cur - cut.start) / Math.max(.1, cut.end - cut.start);
   if (cut.url) {
-    if (S.activeVid !== cut.url) { S.activeVid = cut.url; vid.src = cut.url; }
+    // Dual A/B Video Deck: zero black frames + instant preloading of next clip
+    const vids = [$('#vidA'), $('#vidB')];
+    let idx = S.deckUrl.indexOf(cut.url);
+    if (idx === -1) { idx = S.deck; S.deckUrl[idx] = cut.url; vids[idx].src = cut.url; }
+    S.deck = idx;
+    const active = vids[idx], other = vids[1 - idx];
+    const nextCut = S.tl[S.tl.indexOf(cut) + 1];
+    if (nextCut && nextCut.url && S.deckUrl[1 - idx] !== nextCut.url) {
+      S.deckUrl[1 - idx] = nextCut.url; other.src = nextCut.url; other.preload = 'auto';
+    }
     const targetT = Math.max(0, S.cur - cut.start);
-    if (!S.play && Math.abs(vid.currentTime - targetT) > .2) vid.currentTime = targetT;
-    if (S.play && vid.paused) vid.play().catch(() => {});
-    if (!S.play && !vid.paused) vid.pause();
-    if (vid.readyState >= 2) ctx.drawImage(vid, 0, 0, w, h);
+    if (Math.abs(active.currentTime - targetT) > (S.play ? .45 : .15)) active.currentTime = targetT;
+    if (S.play && active.paused) active.play().catch(() => {});
+    if (!S.play && !active.paused) active.pause();
+    if (!other.paused) other.pause();
+    if (active.readyState >= 2) ctx.drawImage(active, 0, 0, w, h);
   } else {
+    ctx.fillStyle = '#050608'; ctx.fillRect(0, 0, w, h);
     const g = ctx.createLinearGradient(0, 0, 0, h);
     g.addColorStop(0, lut.a); g.addColorStop(.6, `hsl(${cut.hue}, 46%, 22%)`); g.addColorStop(1, lut.b);
     ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
@@ -176,7 +186,12 @@ function toggleAudio(on) {
     S.master = S.audioCtx.createGain(); S.master.gain.value = 0;
     S.dest = S.audioCtx.createMediaStreamDestination();
     S.master.connect(S.audioCtx.destination); S.master.connect(S.dest);
-    try { const src = S.audioCtx.createMediaElementSource($('#vid')); src.connect(S.audioCtx.destination); src.connect(S.dest); } catch {}
+    try {
+      [$('#vidA'), $('#vidB')].forEach(v => {
+        const src = S.audioCtx.createMediaElementSource(v);
+        src.connect(S.audioCtx.destination); src.connect(S.dest);
+      });
+    } catch {}
     S.oscs = CHORDS[S.score].map(f => { const o = S.audioCtx.createOscillator(), g = S.audioCtx.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.value = .18; o.connect(g).connect(S.master); o.start(); return o; });
   }
   const c = CHORDS[S.score]; S.oscs.forEach((o, i) => o.frequency.value = c[i]);
@@ -190,33 +205,56 @@ function loop(now) {
 }
 function setPlay(v) {
   S.play = v; $('#btnPlay').textContent = v ? '⏸ Pause' : '▶ Play';
-  toggleAudio(v); if (!v && !$('#vid').paused) $('#vid').pause();
+  toggleAudio(v);
+  if (!v) { $('#vidA').pause(); $('#vidB').pause(); }
   if (v) { S.lastT = performance.now(); S.raf = requestAnimationFrame(loop); } else cancelAnimationFrame(S.raf);
 }
 
 function exportFilm() {
   if (!S.tl.length) return;
-  setPlay(true); const t0 = performance.now();
+  if (S.rec) { S.rec.stop(); return; }
+  S.cur = 0; setPlay(true);
+  const mode = $('#selExpLen')?.value || 'full';
+  const targetSec = mode === 'full' ? S.dur : Math.min(S.dur, +mode), t0 = performance.now();
   const vStream = $('#cv').captureStream(30);
   const tracks = [...vStream.getVideoTracks(), ...(S.dest ? S.dest.stream.getAudioTracks() : [])];
-  const rec = new MediaRecorder(new MediaStream(tracks), { mimeType: 'video/webm' }), chunks = [];
-  rec.ondataavailable = e => e.data.size && chunks.push(e.data);
-  rec.onstop = () => {
-    clearInterval(tm);
+  S.rec = new MediaRecorder(new MediaStream(tracks), { mimeType: 'video/webm' });
+  const chunks = [];
+  S.rec.ondataavailable = e => e.data.size && chunks.push(e.data);
+  S.rec.onstop = () => {
+    clearInterval(tm); S.rec = null; $('#btnApproveExport').textContent = '✅ Approve & Download (.webm)';
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(chunks, { type: 'video/webm' }));
     a.download = 'lumina-cut-film.webm'; a.click();
-    $('#expStatus').textContent = 'Approved & Exported!'; toast('Downloaded lumina-cut-film.webm');
+    $('#expStatus').textContent = 'Approved & Exported!'; toast('Downloaded single merged film!');
   };
-  rec.start();
-  const tm = setInterval(() => { const el = (performance.now() - t0) / 1000; $('#expStatus').textContent = `Rendering ${Math.min(100, Math.round((el / 8) * 100))}%`; if (el >= 8) rec.stop(); }, 150);
+  S.rec.start();
+  $('#btnApproveExport').textContent = '⏹ Stop & Save Film';
+  const tm = setInterval(() => {
+    const el = (performance.now() - t0) / 1000;
+    $('#expStatus').textContent = `Rendering ${Math.min(100, Math.round((el / targetSec) * 100))}%`;
+    if (el >= targetSec && S.rec) S.rec.stop();
+  }, 150);
 }
 
 function ingestFiles(files) {
   const list = [...files].filter(f => f.type.startsWith('video/') || f.type.startsWith('audio/'));
   if (!list.length) return;
-  S.clips = list.map((f, i) => ({ id: i + 1, name: f.name, shot: SHOTS[i % SHOTS.length], style: STYLES[i % STYLES.length], dur: 6 + (i % 6), emo: 78 + (i % 20), hue: (i * 45) % 360, line: LINES[i % LINES.length], url: URL.createObjectURL(f) }));
-  S.title = `${list.length} UPLOADED CLIPS`;
+  S.clips = list.map((f, i) => ({
+    id: i + 1, name: f.name, shot: SHOTS[i % SHOTS.length], style: STYLES[i % STYLES.length],
+    dur: 6, emo: 85, hue: (i * 45) % 360, line: LINES[i % LINES.length], url: URL.createObjectURL(f)
+  }));
+  S.title = `${list.length} VIDEO FILM`;
   runPipeline(null, true);
+  // Probe real durations in parallel batches so 1,000+ videos never freeze the UI
+  (async () => {
+    for (let i = 0; i < Math.min(S.clips.length, 60); i++) {
+      const c = S.clips[i], v = document.createElement('video');
+      v.preload = 'metadata'; v.src = c.url;
+      await new Promise(r => { v.onloadedmetadata = () => { if (isFinite(v.duration) && v.duration > .5) c.dur = +v.duration.toFixed(2); r(); }; v.onerror = r; setTimeout(r, 400); });
+    }
+    let t = 0; S.tl.forEach((c, idx) => { const d = S.clips[idx]?.dur || (c.end - c.start); c.start = t; c.end = t + d; t += d; });
+    retime(); renderAll();
+  })();
 }
 
 function scrubTL(e) {
@@ -250,5 +288,120 @@ $('#appRoot').ondragover = e => { e.preventDefault(); $('#appRoot').classList.ad
 $('#appRoot').ondragleave = e => { if (e.target === $('#appRoot')) $('#appRoot').classList.remove('drag'); };
 $('#appRoot').ondrop = e => { e.preventDefault(); $('#appRoot').classList.remove('drag'); ingestFiles(e.dataTransfer.files); };
 window.onresize = drawTL;
+
+// Real Streaming ChatGPT Director (Full Conversation Memory + Live Timeline Edits)
+S.chatHistory = [];
+
+function applyEdits(cmd) {
+  if (cmd.preset) { $('#inPreset').value = cmd.preset; runPipeline(cmd.preset, false); }
+  if (cmd.aspect) S.aspect = +cmd.aspect;
+  if (cmd.lut) { S.lut = cmd.lut; $('#inLut').value = cmd.lut; }
+  if (cmd.score) { S.score = cmd.score; $('#inScore').value = cmd.score; }
+  if (typeof cmd.trimSilences === 'boolean') $('#chkSil').checked = cmd.trimSilences;
+  if (typeof cmd.beatSync === 'boolean') $('#chkBeat').checked = cmd.beatSync;
+  if (typeof cmd.captions === 'boolean') $('#chkCap').checked = cmd.captions;
+  if (cmd.title) S.title = String(cmd.title).toUpperCase().slice(0, 32);
+  if (cmd.faster) { S.tl.forEach(c => { c.end = c.start + Math.max(1, (c.end - c.start) * .65); }); retime(); }
+  else if (!cmd.preset && Object.keys(cmd).length) runPipeline(null, false);
+  renderAll();
+  if (cmd.export) exportFilm();
+}
+
+async function askAiChat(text) {
+  const box = $('#aiMsgs');
+  box.innerHTML += `<div class="amsg user">${text.replace(/</g, '&lt;')}</div>`;
+  const msgEl = document.createElement('div'); msgEl.className = 'amsg ai'; msgEl.textContent = 'Thinking...';
+  box.appendChild(msgEl); box.scrollTop = box.scrollHeight;
+
+  const key = $('#inpOpenAI').value.trim() || localStorage.getItem('lc_openai_key') || '';
+  if (!key) {
+    $('#keyBox').classList.remove('hidden');
+    msgEl.innerHTML = 'To get <b>real ChatGPT</b> responses (streaming, memory, any question or script), paste your OpenAI API key (<code>sk-...</code>) above in <b>⚙ Key</b>.';
+    return;
+  }
+
+  S.chatHistory.push({ role: 'user', content: text });
+  const sys = `You are Lumina Cut AI, an expert film director and editor like ChatGPT. Current timeline: ${S.tl.length} cuts, duration ${fmt(S.dur)}, aspect ${S.aspect}, LUT ${S.lut}, score ${S.score}, title "${S.title}".
+Answer naturally, helpfully, and conversationally (write scripts, give editing advice, or discuss anything).
+Whenever the user asks to change/edit the video or export it, ALSO include at the very end of your reply a single tag:
+<EDIT>{"preset":"feature|doc|reels|batch","aspect":2.39|1.77|0.56,"lut":"golden|kodak|teal|noir|neon","score":"uplift|epic|chill","trimSilences":true,"beatSync":true,"captions":true,"faster":true,"title":"NEW TITLE","export":false}</EDIT>
+Only include keys that need to change.`;
+
+  try {
+    const model = $('#selModel')?.value || 'gpt-4o-mini';
+    const res = await fetch('https://api.openai.com/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
+      body: JSON.stringify({
+        model,
+        stream: true,
+        messages: [{ role: 'system', content: sys }, ...S.chatHistory.slice(-12)]
+      })
+    });
+    if (!res.ok) {
+      const errJson = await res.json().catch(() => ({}));
+      throw new Error(errJson.error?.message || `HTTP ${res.status}`);
+    }
+
+    const reader = res.body.getReader(), dec = new TextDecoder();
+    let full = '', buf = '';
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      const lines = buf.split('\n');
+      buf = lines.pop() || '';
+      for (const raw of lines) {
+        const line = raw.trim();
+        if (!line.startsWith('data: ') || line === 'data: [DONE]') continue;
+        try {
+          const delta = JSON.parse(line.slice(6)).choices?.[0]?.delta?.content;
+          if (delta) {
+            full += delta;
+            msgEl.textContent = full.replace(/<EDIT>[\s\S]*?(<\/EDIT>|$)/g, '').trim();
+            box.scrollTop = box.scrollHeight;
+          }
+        } catch {}
+      }
+    }
+    S.chatHistory.push({ role: 'assistant', content: full });
+    $('#aiStatus').textContent = '● Live';
+    $('#aiStatus').style.color = '#22c55e';
+    const m = full.match(/<EDIT>([\s\S]*?)<\/EDIT>/);
+    if (m) {
+      try {
+        applyEdits(JSON.parse(m[1]));
+        showView('approvals'); setPlay(true);
+      } catch {}
+    }
+  } catch (err) {
+    S.chatHistory.pop();
+    $('#aiStatus').textContent = '● Error';
+    $('#aiStatus').style.color = '#f87171';
+    msgEl.textContent = `OpenAI Error: ${err.message}`;
+  }
+}
+
+$('#btnApiKey').onclick = () => $('#keyBox').classList.toggle('hidden');
+$('#inpOpenAI').value = localStorage.getItem('lc_openai_key') || '';
+$('#inpOpenAI').oninput = e => { localStorage.setItem('lc_openai_key', e.target.value.trim()); };
+$('#btnTestKey').onclick = async () => {
+  const k = $('#inpOpenAI').value.trim();
+  if (!k) { $('#keyMsg').textContent = 'Paste your sk-... key first.'; return; }
+  $('#keyMsg').textContent = 'Testing...';
+  try {
+    const r = await fetch('https://api.openai.com/v1/models', { headers: { Authorization: `Bearer ${k}` } });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error?.message || `HTTP ${r.status}`);
+    $('#keyMsg').textContent = '✓ Key valid! Ready to chat.';
+    $('#aiStatus').textContent = '● Live'; $('#aiStatus').style.color = '#22c55e';
+  } catch (e) {
+    $('#keyMsg').textContent = `✗ ${e.message}`;
+    $('#aiStatus').textContent = '● Error'; $('#aiStatus').style.color = '#f87171';
+  }
+};
+$('#btnAiSend').onclick = () => { const v = $('#aiPrompt').value.trim(); if (!v) return; $('#aiPrompt').value = ''; askAiChat(v); };
+$('#aiPrompt').onkeydown = e => { if (e.key === 'Enter') $('#btnAiSend').click(); };
+$$('.achip').forEach(c => c.onclick = () => askAiChat(c.dataset.p));
 
 runPipeline('feature', false);

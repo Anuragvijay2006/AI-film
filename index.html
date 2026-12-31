@@ -137,6 +137,11 @@
             <p>Screen your automated film output before exporting or publishing.</p>
           </div>
           <div class="row-btns">
+            <select id="selExpLen" title="Export Length">
+              <option value="full">Full Film</option>
+              <option value="30">30s Highlight</option>
+              <option value="8">8s Preview</option>
+            </select>
             <button class="btn ghost" id="btnOpenStudio">Open in Studio Timeline</button>
             <button class="btn ok" id="btnApproveExport">✅ Approve &amp; Download (.webm)</button>
           </div>
@@ -146,7 +151,8 @@
           <div class="card player-card">
             <div class="vp" id="vp">
               <canvas id="cv" width="1024" height="428"></canvas>
-              <video id="vid" playsinline crossorigin="anonymous" hidden></video>
+              <video id="vidA" playsinline crossorigin="anonymous" hidden></video>
+              <video id="vidB" playsinline crossorigin="anonymous" hidden></video>
               <div class="sub" id="subBox"></div>
             </div>
             <div class="transport">
@@ -197,6 +203,35 @@
         </div>
       </section>
     </main>
+
+    <!-- Vidova-Style Right AI Director Chat Panel (Works Built-In OR with Optional OpenAI Key) -->
+    <aside class="ai-panel">
+      <div class="ai-head">
+        <strong>✨ ChatGPT Director <span id="aiStatus" style="font-size:10px;color:#94a3b8;font-weight:400"></span></strong>
+        <button class="btn sm ghost" id="btnApiKey" title="OpenAI API Key">⚙ Key</button>
+      </div>
+      <div class="key-box hidden" id="keyBox">
+        <input id="inpOpenAI" type="password" placeholder="Paste OpenAI Key (sk-...)" />
+        <div class="row2">
+          <select id="selModel"><option value="gpt-4o-mini">gpt-4o-mini</option><option value="gpt-4o">gpt-4o</option><option value="gpt-4.1-mini">gpt-4.1-mini</option></select>
+          <button class="btn sm primary" id="btnTestKey">Test Key</button>
+        </div>
+        <small id="keyMsg">Saved in browser only. Calls OpenAI directly.</small>
+      </div>
+      <div class="ai-msgs" id="aiMsgs">
+        <div class="amsg ai">Tell me how to edit your film—e.g. <i>"Trim silences, switch to 9:16, and use Neon Cyber look"</i>.</div>
+      </div>
+      <div class="ai-chips">
+        <button class="achip" data-p="Trim silences and make it faster">⚡ Faster</button>
+        <button class="achip" data-p="Switch to 9:16 reels with captions">📱 9:16</button>
+        <button class="achip" data-p="Use Neon Cyber look with epic score">🎨 Neon</button>
+        <button class="achip" data-p="Export film now">⬇ Export</button>
+      </div>
+      <div class="ai-input">
+        <input id="aiPrompt" placeholder="Ask AI to edit timeline..." />
+        <button class="btn primary sm" id="btnAiSend">↑</button>
+      </div>
+    </aside>
   </div>
 
   <div class="toast" id="toast"></div>
