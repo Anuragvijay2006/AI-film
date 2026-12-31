@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Autonomous Cinema AI — Direct. Cut. Release.</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="nav">
+    <div class="brand">
+      <span class="dot"></span>
+      <strong>AUTONOMOUS CINEMA</strong>
+      <span class="tag">STUDIO PRO</span>
+    </div>
+    <div class="nav-mid">
+      <button class="btn sm" id="btnFeature">3-Hr Feature (1,440)</button>
+      <button class="btn sm" id="btnBatch">Batch 2,500</button>
+      <div class="gen-wrap">
+        <input id="genPrompt" placeholder="Describe a scene to generate (e.g. Golden hour reunion)..." />
+        <button class="btn sm pri" id="btnGen">✨ Generate</button>
+      </div>
+    </div>
+    <div class="actions">
+      <label class="btn sm">+ Import Videos<input type="file" id="fileIn" multiple accept="video/*,audio/*" hidden /></label>
+      <button class="btn sm pri" id="btnRun">⚡ Auto-Direct</button>
+      <button class="btn sm ok" id="btnRender">⬇ Export Video</button>
+      <button class="btn sm" id="btnEdl">EDL</button>
+    </div>
+  </header>
+
+  <section class="ribbon">
+    <div class="r-left">
+      <span class="pill">REAL-TIME CINEMA ENGINE</span>
+      <span id="rStatus">Ready — Drag &amp; drop videos anywhere or load a feature project</span>
+    </div>
+    <div class="stats">
+      <span>CLIPS: <b id="sClips">0</b></span>
+      <span>RUNTIME: <b id="sDur">00:00:00</b></span>
+      <span>THROUGHPUT: <b id="sSpeed">0</b>/s</span>
+      <span>RENDER: <b id="sRender">Idle</b></span>
+    </div>
+  </section>
+
+  <main class="studio" id="dropZone">
+    <!-- Left: Smart Media & Scene Bin -->
+    <aside class="panel bin">
+      <div class="ph">
+        <span>MEDIA &amp; SCENES</span>
+        <input id="qSearch" placeholder="Filter..." />
+      </div>
+      <div class="pipe">
+        <div class="pbar"><i id="pFill"></i></div>
+        <div class="pinfo"><span id="pStage">Engine Ready</span><b id="pPct">100%</b></div>
+      </div>
+      <div class="drop-hint" id="dropHint">Drop MP4 / WebM / MOV / Audio here</div>
+      <div class="list" id="clipList"></div>
+    </aside>
+
+    <!-- Center: Cinema Monitor -->
+    <section class="panel stage">
+      <div class="ph">
+        <span>MONITOR · <b id="mTitle">FEATURE FILM</b></span>
+        <div class="mctrl">
+          <select id="selAspect">
+            <option value="2.39">2.39:1 Anamorphic</option>
+            <option value="1.85">1.85:1 Cinema</option>
+            <option value="1.77">16:9 HD/4K</option>
+            <option value="0.56">9:16 Vertical</option>
+          </select>
+          <button class="btn sm" id="btnTheater">⛶ Theater</button>
+        </div>
+      </div>
+
+      <div class="viewport" id="vp">
+        <canvas id="cv" width="1024" height="428"></canvas>
+        <video id="vid" playsinline crossorigin="anonymous" hidden></video>
+        <div class="sub" id="subBox"></div>
+        <div class="hud">
+          <span id="hTc">00:00:00:00</span>
+          <span id="hCut">SCENE 1</span>
+          <span id="hAct">ACT I</span>
+        </div>
+      </div>
+
+      <div class="transport">
+        <button class="btn sm" id="btnPrev">⏮</button>
+        <button class="btn sm pri" id="btnPlay">▶ Play</button>
+        <button class="btn sm" id="btnNext">⏭</button>
+        <input type="range" id="scrub" min="0" max="1000" value="0" />
+        <label class="chk"><input type="checkbox" id="chkAudio" checked /> Score</label>
+        <label class="chk"><input type="checkbox" id="chkSub" checked /> Titles</label>
+      </div>
+    </section>
+
+    <!-- Right: Tabbed Director / Color / Audio Inspector -->
+    <aside class="panel insp">
+      <div class="tabs">
+        <button class="tab on" data-tab="dir">Director</button>
+        <button class="tab" data-tab="col">Color</button>
+        <button class="tab" data-tab="aud">Audio</button>
+      </div>
+
+      <div class="ibox" id="tab-dir">
+        <label>Storytelling Style
+          <select id="selPace">
+            <option value="joyful">Joyful &amp; Uplifting (Audience Favorite)</option>
+            <option value="theatrical">Theatrical 3-Act</option>
+            <option value="slow">Slow-Burn Auteur</option>
+            <option value="action">High-Octane Montage</option>
+          </select>
+        </label>
+        <label>Transition Style
+          <select id="selTrans">
+            <option value="dissolve">Smooth Cross-Dissolve</option>
+            <option value="cut">Classic Invisible Cut</option>
+            <option value="whip">Dynamic Whip-Glow</option>
+          </select>
+        </label>
+        <label>J / L-Cut Overlap: <b id="vJL">700ms</b><input type="range" id="rngJL" min="0" max="2000" step="50" value="700" /></label>
+        <label>Story Selection: <b id="vEmo">70%</b><input type="range" id="rngEmo" min="20" max="95" value="70" /></label>
+        <label class="chk"><input type="checkbox" id="chk180" checked /> Continuity &amp; Eye-Line Match</label>
+        <label class="chk"><input type="checkbox" id="chkBeat" checked /> Beat-Matched Rhythm</label>
+        <div class="arc-wrap">
+          <div class="ph-sub"><span>EMOTIONAL ENGAGEMENT ARC</span><b>Climax</b></div>
+          <canvas id="arcCv" width="260" height="64"></canvas>
+        </div>
+        <div class="log" id="aiLog"></div>
+      </div>
+
+      <div class="ibox hidden" id="tab-col">
+        <label>Cinema Color Grade (LUT)
+          <select id="selLut">
+            <option value="golden">Golden Hour Warmth</option>
+            <option value="kodak">Kodak 2383 Film</option>
+            <option value="teal">Teal &amp; Orange</option>
+            <option value="noir">Silver Noir</option>
+            <option value="neon">Cyber Neon</option>
+          </select>
+        </label>
+        <label>Contrast: <b id="vCon">112%</b><input type="range" id="rngCon" min="80" max="150" value="112" /></label>
+        <label>Saturation: <b id="vSat">118%</b><input type="range" id="rngSat" min="0" max="170" value="118" /></label>
+        <label>Exposure: <b id="vExp">102%</b><input type="range" id="rngExp" min="70" max="140" value="102" /></label>
+        <label>Vignette: <b id="vVig">45%</b><input type="range" id="rngVig" min="0" max="100" value="45" /></label>
+        <label class="chk"><input type="checkbox" id="chkGrain" checked /> 35mm Film Grain</label>
+      </div>
+
+      <div class="ibox hidden" id="tab-aud">
+        <label>Score Mood
+          <select id="selScore">
+            <option value="uplift">Inspiring &amp; Joyful</option>
+            <option value="warm">Warm Cinema Pad</option>
+            <option value="epic">Epic Orchestral Pulse</option>
+            <option value="chill">Lo-Fi Storyteller</option>
+          </select>
+        </label>
+        <label>Score Level: <b id="vVol">35%</b><input type="range" id="rngVol" min="0" max="100" value="35" /></label>
+        <label class="chk"><input type="checkbox" id="chkDuck" checked /> Smart Auto-Duck (-14 LUFS)</label>
+        <label>Film Title Overlay<input id="inpTitle" value="THE GOLDEN HORIZON" /></label>
+        <button class="btn sm pri" id="btnApplyTitle">Update Title Card</button>
+      </div>
+    </aside>
+
+    <!-- Bottom: Pro Virtualized Multi-Track Timeline -->
+    <section class="panel tl">
+      <div class="ph">
+        <span>MULTI-TRACK TIMELINE (V1 PICTURE · V2 B-ROLL · A1 J/L DIALOGUE · A2 SCORE)</span>
+        <div class="tl-tools">
+          <span>Zoom</span><input type="range" id="tlZoom" min="1" max="50" value="5" />
+          <span id="tlInfo">0 cuts</span>
+        </div>
+      </div>
+      <canvas id="tlCv" width="1280" height="164"></canvas>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
