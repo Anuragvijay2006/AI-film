@@ -3,199 +3,215 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Autonomous Cinema — Pro AI Film Studio</title>
+  <title>Autonomous Cinema — AI Film &amp; Video Studio</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <header class="nav">
+  <!-- Clean Top App Bar -->
+  <header class="topbar">
     <div class="brand">
-      <span class="dot"></span>
-      <strong>AUTONOMOUS CINEMA</strong>
-      <span class="tag">PRO STUDIO</span>
-    </div>
-    <div class="nav-mid">
-      <select id="selProject" title="Project Template">
-        <option value="feature">3-Hr Feature Film (1,440 Clips)</option>
-        <option value="doc">Documentary Cut (360 Clips)</option>
-        <option value="batch">Batch Pipeline (2,500 Videos)</option>
-      </select>
-      <div class="gen-wrap">
-        <input id="genPrompt" placeholder="Generate scene: e.g. Neon rain chase, Golden mountain sunrise..." />
-        <button class="btn sm pri" id="btnGen">✨ Generate</button>
+      <div class="logo">▶</div>
+      <div>
+        <strong>Autonomous Cinema</strong>
+        <span class="sub-tag">Studio</span>
       </div>
     </div>
-    <div class="actions">
-      <label class="btn sm">+ Import Media<input type="file" id="fileIn" multiple accept="video/*,audio/*" hidden /></label>
-      <button class="btn sm pri" id="btnRun">⚡ Auto-Direct</button>
-      <button class="btn sm ok" id="btnRender">⬇ Export Film</button>
-      <button class="btn sm" id="btnEdl">EDL</button>
+
+    <div class="proj-pill" id="projName">3-Hour Feature Film · 1,440 Clips</div>
+
+    <div class="top-actions">
+      <label class="btn ghost">
+        <span>＋ Upload Videos</span>
+        <input type="file" id="fileIn" multiple accept="video/*,audio/*" hidden />
+      </label>
+      <button class="btn tonal" id="btnAuto">✨ Auto-Edit Film</button>
+      <button class="btn primary" id="btnExportOpen">⬇ Export &amp; Deploy</button>
     </div>
   </header>
 
-  <section class="ribbon">
-    <div class="r-left">
-      <span class="pill" id="pBadge">READY</span>
-      <span id="rStatus">Drop MP4/WebM/MOV videos anywhere or press Space to screen your 3-hour film</span>
-    </div>
-    <div class="stats">
-      <span>CLIPS: <b id="sClips">0</b></span>
-      <span>RUNTIME: <b id="sDur">00:00:00</b></span>
-      <span>SPEED: <b id="sSpeed">0</b> clips/s</span>
-      <span>SELECTED: <b id="sSel">None</b></span>
-    </div>
-  </section>
+  <div class="app">
+    <!-- Left Icon Rail (Easy Navigation) -->
+    <nav class="rail" aria-label="Studio Tools">
+      <button class="rail-btn on" data-panel="templates"><span>🎬</span><small>Templates</small></button>
+      <button class="rail-btn" data-panel="media"><span>📁</span><small>Media &amp; AI</small></button>
+      <button class="rail-btn" data-panel="edit"><span>✂️</span><small>Auto-Edit</small></button>
+      <button class="rail-btn" data-panel="color"><span>🎨</span><small>Color</small></button>
+      <button class="rail-btn" data-panel="audio"><span>🎵</span><small>Audio</small></button>
+      <button class="rail-btn" data-panel="export"><span>🚀</span><small>Deploy</small></button>
+    </nav>
 
-  <main class="studio" id="dropZone">
-    <!-- Left: Media Bin + Text-Based Script Editor -->
-    <aside class="panel bin">
-      <div class="tabs">
-        <button class="tab on" data-ltab="media">Media Bin</button>
-        <button class="tab" data-ltab="script">Script Cut</button>
-      </div>
-      <div id="ltab-media" class="lbox">
-        <div class="bin-bar">
-          <input id="qSearch" placeholder="Search shot, mood, scene..." />
+    <!-- Tool Drawer (Clean, Understandable Controls) -->
+    <aside class="drawer">
+      <!-- 1. Templates -->
+      <section class="pane" id="pane-templates">
+        <h3>Choose a Project</h3>
+        <p class="hint">Start with a ready-made cinema pipeline or upload your own clips.</p>
+        <div class="card-grid">
+          <button class="tcard on" data-tpl="feature">
+            <strong>🎬 3-Hour Feature Film</strong>
+            <span>1,440 scenes · 3-Act storytelling</span>
+          </button>
+          <button class="tcard" data-tpl="doc">
+            <strong>📽 Documentary / YouTube</strong>
+            <span>360 scenes · Narrative pacing</span>
+          </button>
+          <button class="tcard" data-tpl="reels">
+            <strong>📱 Viral Reels &amp; Shorts</strong>
+            <span>9:16 Vertical · Fast energetic cuts</span>
+          </button>
+          <button class="tcard" data-tpl="batch">
+            <strong>⚡ 2,500-Video Batch</strong>
+            <span>High-speed automated assembly</span>
+          </button>
         </div>
-        <div class="pipe">
-          <div class="pbar"><i id="pFill"></i></div>
-          <div class="pinfo"><span id="pStage">Engine Ready</span><b id="pPct">100%</b></div>
+        <div class="stat-box">
+          <div><b id="stClips">1,440</b><span>Clips</span></div>
+          <div><b id="stDur">03:00:00</b><span>Runtime</span></div>
+          <div><b id="stSpeed">0/s</b><span>Edit Speed</span></div>
         </div>
-        <div class="list" id="clipList"></div>
-      </div>
-      <div id="ltab-script" class="lbox hidden">
-        <div class="bin-bar"><small>Click any line to jump &amp; edit subtitle</small></div>
-        <div class="list" id="scriptList"></div>
-      </div>
-    </aside>
+      </section>
 
-    <!-- Center: Cinema Monitor + Transport -->
-    <section class="panel stage">
-      <div class="ph">
-        <span>PROGRAM MONITOR · <b id="mTitle">3-HR FEATURE</b></span>
-        <div class="mctrl">
-          <select id="selAspect">
-            <option value="2.39">2.39:1 Anamorphic</option>
-            <option value="1.85">1.85:1 Theatrical</option>
-            <option value="1.77">16:9 4K UHD</option>
-            <option value="0.56">9:16 Vertical</option>
-          </select>
-          <button class="btn sm" id="btnSplit" title="Split clip at playhead (S)">✂ Split (S)</button>
-          <button class="btn sm" id="btnDel" title="Delete selected clip (Del)">🗑</button>
-          <button class="btn sm" id="btnTheater" title="Fullscreen (F)">⛶</button>
+      <!-- 2. Media & AI Generate -->
+      <section class="pane hidden" id="pane-media">
+        <h3>Media &amp; AI Generator</h3>
+        <div class="drop-box" id="dropBox">
+          <strong>Drop Videos or Audio Here</strong>
+          <span>MP4, MOV, WebM, MP3 — unlimited clips</span>
         </div>
-      </div>
-
-      <div class="viewport" id="vp">
-        <canvas id="cv" width="1024" height="428"></canvas>
-        <video id="vid" playsinline crossorigin="anonymous" hidden></video>
-        <div class="sub" id="subBox"></div>
-        <div class="hud">
-          <span id="hTc">00:00:00:00</span>
-          <span id="hCut">SCENE 1</span>
-          <span id="hAct">ACT I</span>
+        <div class="gen-box">
+          <label>Generate New Cinema Scene</label>
+          <input id="genPrompt" placeholder="e.g. Golden sunset over ocean..." />
+          <button class="btn primary full" id="btnGen">✨ Generate &amp; Add to Film</button>
         </div>
-      </div>
+        <input id="qSearch" class="search" placeholder="Search clips by name or mood..." />
+        <div class="clip-list" id="clipList"></div>
+      </section>
 
-      <div class="transport">
-        <button class="btn sm" id="btnPrev" title="Back 10s (J)">⏮</button>
-        <button class="btn sm pri" id="btnPlay" title="Play/Pause (Space)">▶ Play</button>
-        <button class="btn sm" id="btnNext" title="Forward 10s (L)">⏭</button>
-        <input type="range" id="scrub" min="0" max="1000" value="0" />
-        <select id="selRate" title="Playback Speed">
-          <option value="1">1.0×</option>
-          <option value="1.5">1.5×</option>
-          <option value="2">2.0×</option>
-          <option value="0.5">0.5×</option>
-        </select>
-        <label class="chk"><input type="checkbox" id="chkAudio" checked /> Score</label>
-        <label class="chk"><input type="checkbox" id="chkSub" checked /> Titles</label>
-      </div>
-    </section>
-
-    <!-- Right: Director / Color + Live Scope / Audio Suite -->
-    <aside class="panel insp">
-      <div class="tabs">
-        <button class="tab on" data-tab="dir">Director</button>
-        <button class="tab" data-tab="col">Color</button>
-        <button class="tab" data-tab="aud">Audio</button>
-      </div>
-
-      <div class="ibox" id="tab-dir">
-        <label>Storytelling Pacing
+      <!-- 3. Auto-Edit & Story -->
+      <section class="pane hidden" id="pane-edit">
+        <h3>Smart Director</h3>
+        <p class="hint">Make your film feel natural, emotional, and engaging for viewers.</p>
+        <div class="field">
+          <label>Storytelling Mood</label>
           <select id="selPace">
             <option value="joyful">Joyful &amp; Uplifting</option>
             <option value="theatrical">Theatrical 3-Act</option>
-            <option value="slow">Slow-Burn Auteur</option>
-            <option value="action">High-Octane Montage</option>
+            <option value="slow">Calm &amp; Cinematic</option>
+            <option value="action">Fast &amp; Energetic</option>
           </select>
-        </label>
-        <label>Transition Engine
+        </div>
+        <div class="field">
+          <label>Scene Transitions</label>
           <select id="selTrans">
-            <option value="dissolve">Cinema Cross-Dissolve</option>
-            <option value="cut">Invisible Match Cut</option>
-            <option value="whip">Dynamic Whip-Glow</option>
+            <option value="dissolve">Smooth Cross-Dissolve</option>
+            <option value="cut">Clean Match Cut</option>
+            <option value="whip">Warm Light Flash</option>
           </select>
-        </label>
-        <label>J / L-Cut Overlap: <b id="vJL">750ms</b><input type="range" id="rngJL" min="0" max="2000" step="50" value="750" /></label>
-        <label>Story Selection: <b id="vEmo">68%</b><input type="range" id="rngEmo" min="20" max="95" value="68" /></label>
-        <label class="chk"><input type="checkbox" id="chk180" checked /> 180° Continuity &amp; Eye-Line</label>
-        <label class="chk"><input type="checkbox" id="chkBeat" checked /> Beat-Matched Rhythm</label>
-        <div class="arc-wrap">
-          <div class="ph-sub"><span>EMOTIONAL ARC</span><b>Act I → III</b></div>
-          <canvas id="arcCv" width="260" height="58"></canvas>
         </div>
-        <div class="log" id="aiLog"></div>
-      </div>
-
-      <div class="ibox hidden" id="tab-col">
-        <label>Film Print LUT
-          <select id="selLut">
-            <option value="golden">Golden Hour Cinema</option>
-            <option value="kodak">Kodak 2383 Print</option>
-            <option value="teal">Blockbuster Teal &amp; Orange</option>
-            <option value="noir">Silver Halide Noir</option>
-            <option value="neon">Tokyo Cyber Neon</option>
-          </select>
-        </label>
-        <label>Contrast: <b id="vCon">114%</b><input type="range" id="rngCon" min="80" max="150" value="114" /></label>
-        <label>Saturation: <b id="vSat">120%</b><input type="range" id="rngSat" min="0" max="170" value="120" /></label>
-        <label>Exposure: <b id="vExp">102%</b><input type="range" id="rngExp" min="70" max="140" value="102" /></label>
-        <label>Vignette: <b id="vVig">42%</b><input type="range" id="rngVig" min="0" max="100" value="42" /></label>
-        <label class="chk"><input type="checkbox" id="chkGrain" checked /> 35mm Halide Grain</label>
-        <div class="arc-wrap">
-          <div class="ph-sub"><span>LIVE RGB PARADE SCOPE</span><b>Rec.709</b></div>
-          <canvas id="scopeCv" width="260" height="64"></canvas>
+        <div class="field">
+          <label>Smooth Audio Overlap (J/L-Cut): <b id="vJL">750ms</b></label>
+          <input type="range" id="rngJL" min="0" max="2000" step="50" value="750" />
         </div>
-      </div>
+        <div class="field">
+          <label>Film Title</label>
+          <input id="inpTitle" value="THE GOLDEN HORIZON" />
+        </div>
+        <div class="field">
+          <label>Selected Clip Subtitle</label>
+          <input id="inpSub" placeholder="Click any clip to edit subtitle..." />
+        </div>
+        <label class="switch"><input type="checkbox" id="chkSub" checked /> Show Titles &amp; Subtitles</label>
+        <label class="switch"><input type="checkbox" id="chk180" checked /> Continuity &amp; Eye-Line Match</label>
+      </section>
 
-      <div class="ibox hidden" id="tab-aud">
-        <label>Cinema Score Mood
+      <!-- 4. Color Looks -->
+      <section class="pane hidden" id="pane-color">
+        <h3>Cinema Color Looks</h3>
+        <p class="hint">Click a look to grade the entire film instantly.</p>
+        <div class="lut-grid" id="lutGrid"></div>
+        <div class="field"><label>Brightness: <b id="vExp">104%</b></label><input type="range" id="rngExp" min="75" max="135" value="104" /></div>
+        <div class="field"><label>Contrast: <b id="vCon">112%</b></label><input type="range" id="rngCon" min="80" max="145" value="112" /></div>
+        <div class="field"><label>Color Richness: <b id="vSat">118%</b></label><input type="range" id="rngSat" min="0" max="165" value="118" /></div>
+        <label class="switch"><input type="checkbox" id="chkGrain" checked /> 35mm Film Texture</label>
+      </section>
+
+      <!-- 5. Music & Audio -->
+      <section class="pane hidden" id="pane-audio">
+        <h3>Music &amp; Sound Mix</h3>
+        <p class="hint">Automatic cinema score that rises and falls with your story.</p>
+        <div class="field">
+          <label>Background Score Mood</label>
           <select id="selScore">
-            <option value="uplift">Inspiring &amp; Joyful</option>
-            <option value="warm">Warm Strings &amp; Pad</option>
-            <option value="epic">Epic Orchestral Pulse</option>
-            <option value="chill">Lo-Fi Storyteller</option>
+            <option value="uplift">Inspiring &amp; Happy</option>
+            <option value="warm">Warm Acoustic Pad</option>
+            <option value="epic">Epic Adventure</option>
+            <option value="chill">Relaxed Storyteller</option>
           </select>
-        </label>
-        <label>Master Score Gain: <b id="vVol">35%</b><input type="range" id="rngVol" min="0" max="100" value="35" /></label>
-        <label class="chk"><input type="checkbox" id="chkDuck" checked /> Dialogue Auto-Duck (-14 LUFS)</label>
-        <label>Opening Title Card<input id="inpTitle" value="THE GOLDEN HORIZON" /></label>
-        <label>Selected Subtitle<input id="inpSub" placeholder="Select a clip to edit subtitle..." /></label>
-      </div>
+        </div>
+        <div class="field"><label>Music Volume: <b id="vVol">35%</b></label><input type="range" id="rngVol" min="0" max="100" value="35" /></div>
+        <label class="switch"><input type="checkbox" id="chkAudio" checked /> Enable Cinema Score</label>
+        <label class="switch"><input type="checkbox" id="chkDuck" checked /> Auto-Balance Loudness (-14 LUFS)</label>
+      </section>
+
+      <!-- 6. Export & Deploy -->
+      <section class="pane hidden" id="pane-export">
+        <h3>Export &amp; Deploy</h3>
+        <p class="hint">Render a playable video file or download your studio project.</p>
+        <button class="btn primary full" id="btnRender">⬇ Download Film (.webm)</button>
+        <button class="btn tonal full" id="btnEdl">📄 Download Timeline (JSON)</button>
+        <div class="export-status" id="expStatus">Ready to export</div>
+      </section>
     </aside>
 
-    <!-- Bottom: Pro Filmstrip + Waveform Multi-Track Timeline -->
-    <section class="panel tl">
-      <div class="ph">
-        <span>TIMELINE · V1 PICTURE · V2 B-ROLL · A1 J/L DIALOGUE · A2 SCORE WAVEFORM</span>
-        <div class="tl-tools">
-          <span>Zoom</span><input type="range" id="tlZoom" min="1" max="60" value="8" />
-          <span id="tlInfo">0 cuts</span>
+    <!-- Main Workspace: Player + Timeline -->
+    <main class="workspace">
+      <section class="player-wrap">
+        <div class="player-bar">
+          <div class="aspect-pills" id="aspectPills">
+            <button class="apill on" data-a="2.39">2.39:1 Cinema</button>
+            <button class="apill" data-a="1.77">16:9 HD</button>
+            <button class="apill" data-a="0.56">9:16 Reels</button>
+          </div>
+          <div class="tc-badge" id="hTc">00:00:00</div>
+          <button class="btn sm ghost" id="btnTheater">⛶ Fullscreen</button>
         </div>
-      </div>
-      <canvas id="tlCv" width="1280" height="170"></canvas>
-    </section>
-  </main>
+
+        <div class="viewport" id="vp">
+          <canvas id="cv" width="1024" height="428"></canvas>
+          <video id="vid" playsinline crossorigin="anonymous" hidden></video>
+          <div class="sub" id="subBox"></div>
+        </div>
+
+        <div class="controls">
+          <button class="btn sm ghost" id="btnPrev">⏮ 10s</button>
+          <button class="btn sm primary" id="btnPlay">▶ Play</button>
+          <button class="btn sm ghost" id="btnNext">10s ⏭</button>
+          <input type="range" id="scrub" min="0" max="1000" value="0" />
+          <select id="selRate">
+            <option value="1">1× Speed</option>
+            <option value="1.5">1.5×</option>
+            <option value="2">2×</option>
+          </select>
+        </div>
+      </section>
+
+      <!-- Visual Timeline -->
+      <section class="timeline-wrap">
+        <div class="tl-bar">
+          <div class="tl-actions">
+            <button class="btn sm ghost" id="btnSplit">✂ Split Clip</button>
+            <button class="btn sm ghost" id="btnDel">🗑 Remove</button>
+            <span class="tl-info" id="tlInfo">0 scenes</span>
+          </div>
+          <div class="tl-zoom">
+            <span>Zoom</span>
+            <input type="range" id="tlZoom" min="1" max="60" value="8" />
+          </div>
+        </div>
+        <canvas id="tlCv" width="1200" height="165"></canvas>
+      </section>
+    </main>
+  </div>
 
   <script src="app.js"></script>
 </body>
