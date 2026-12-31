@@ -3,11 +3,12 @@ const $$ = s => [...document.querySelectorAll(s)];
 const S = {
   clips: [], tl: [], dur: 0, cur: 0, play: false, rate: 1, raf: 0, lastT: 0, selId: null,
   jl: 750, pace: 'joyful', trans: 'dissolve', lut: 'golden', aspect: 2.39,
-  con: 112, sat: 118, exp: 104, zoom: 8, scoreMood: 'uplift', vol: .35,
+  con: 114, sat: 118, exp: 104, zoom: 8, scoreMood: 'uplift', vol: .35,
   title: 'THE GOLDEN HORIZON', audioCtx: null, master: null, dest: null, oscs: [], activeVid: null
 };
 
-const SHOTS = ['Aerial Horizon', 'Golden Close-Up', 'Steadicam Glide', 'City Lights', 'Ocean Sunset', 'Mountain Dawn', 'Warm Portrait', 'Starlight Wide'];
+const STYLES = ['ocean', 'neon', 'mountain', 'space'];
+const SHOTS = ['Ocean Sunset', 'Neon City Rain', 'Mountain Sunrise', 'Starlight Odyssey', 'Golden Close-Up', 'Steadicam Glide'];
 const MOODS = ['Joy', 'Wonder', 'Warmth', 'Triumph', 'Serenity', 'Inspiration'];
 const LINES = [
   '“Some moments are meant to be felt, not rushed.”',
@@ -19,7 +20,7 @@ const LINES = [
 ];
 const LUTS = {
   golden: { name: 'Golden Hour', a: '#0f172a', b: '#f59e0b', sun: '#fde68a', hill: '#1c1917' },
-  kodak:  { name: 'Kodak Film',  a: '#1b263b', b: '#d97706', sun: '#fef3c7', hill: '#111827' },
+  kodak:  { name: 'Kodak 2383',  a: '#1b263b', b: '#d97706', sun: '#fef3c7', hill: '#111827' },
   teal:   { name: 'Teal & Orange', a: '#083344', b: '#ea580c', sun: '#fed7aa', hill: '#090d16' },
   noir:   { name: 'Silver Noir', a: '#18181b', b: '#71717a', sun: '#f4f4f5', hill: '#09090b' },
   neon:   { name: 'Cyber Neon',  a: '#0f0728', b: '#ec4899', sun: '#67e8f9', hill: '#050314' }
@@ -30,7 +31,7 @@ const CHORDS = {
   epic:   [146.83, 220.00, 293.66, 349.23],
   chill:  [196.00, 246.94, 293.66, 369.99]
 };
-const STARS = Array.from({ length: 50 }, () => [Math.random(), Math.random() * .55, .8 + Math.random() * 1.4]);
+const STARS = Array.from({ length: 60 }, () => [Math.random(), Math.random() * .65, .8 + Math.random() * 1.5]);
 const fmt = s => [s / 3600, (s % 3600) / 60, s % 60].map(v => String(Math.floor(v)).padStart(2, '0')).join(':');
 
 function renderLuts() {
@@ -45,8 +46,8 @@ function renderLuts() {
 function loadTemplate(kind) {
   const map = {
     feature: [1440, 10800, '3-Hour Feature Film · 1,440 Clips', 2.39],
-    doc:     [360,  2700,  'Documentary Cut · 360 Clips', 1.77],
-    reels:   [60,   180,   'Viral Reels · 9:16 Vertical', 0.56],
+    doc:     [360,  2700,  'YouTube / Documentary · 360 Clips', 1.77],
+    reels:   [60,   180,   'Viral Shorts / Reels · 9:16', 0.56],
     batch:   [2500, 18000, 'Batch Pipeline · 2,500 Videos', 1.77]
   };
   const [count, sec, label, asp] = map[kind];
@@ -56,25 +57,25 @@ function loadTemplate(kind) {
   S.clips = Array.from({ length: count }, (_, i) => {
     const act = i < count * .25 ? 1 : i < count * .75 ? 2 : 3;
     const dur = +((sec / count) * (.7 + Math.random() * .6)).toFixed(2);
-    const emo = Math.min(99, Math.round((act === 1 ? 60 : act === 2 ? 75 : 90) + (Math.random() * 18 - 9)));
+    const emo = Math.min(99, Math.round((act === 1 ? 62 : act === 2 ? 78 : 92) + (Math.random() * 16 - 8)));
     return {
       id: i + 1, name: `Scene_${String(i + 1).padStart(4, '0')}.mp4`,
-      shot: SHOTS[i % SHOTS.length], mood: MOODS[i % MOODS.length],
+      shot: SHOTS[i % SHOTS.length], style: STYLES[i % STYLES.length], mood: MOODS[i % MOODS.length],
       act, dur, emo, hue: (i * 29 + 18) % 360, line: LINES[i % LINES.length], url: null
     };
   });
   autoEdit();
 }
 
-function autoEdit() {
+function autoEdit(trimSil = false) {
   if (!S.clips.length) return;
   const t0 = performance.now();
   const mult = S.pace === 'slow' ? 1.35 : S.pace === 'action' ? .62 : S.pace === 'joyful' ? 1.08 : 1;
   let t = 0;
   S.tl = S.clips
-    .filter((c, i) => c.emo >= 45 || i % 3 === 0)
+    .filter((c, i) => (trimSil ? c.emo >= 68 : c.emo >= 45 || i % 3 === 0))
     .map((c, i) => {
-      const d = Math.max(1.5, +(c.dur * mult).toFixed(2));
+      const d = Math.max(1.4, +(c.dur * mult * (trimSil ? .85 : 1)).toFixed(2));
       const item = { ...c, start: t, end: t + d, jl: i > 0 ? S.jl / 1000 : 0 };
       t += d; return item;
     });
@@ -83,7 +84,7 @@ function autoEdit() {
   $('#stClips').textContent = S.clips.length.toLocaleString();
   $('#stDur').textContent = fmt(S.dur);
   $('#stSpeed').textContent = cps.toLocaleString() + '/s';
-  renderClips(); drawTL(); drawFrame();
+  renderLists(); drawTL(); drawFrame();
 }
 
 function retime() {
@@ -93,15 +94,19 @@ function retime() {
   $('#tlInfo').textContent = `${S.tl.length.toLocaleString()} scenes · ${fmt(S.dur)}`;
 }
 
-function renderClips() {
+function renderLists() {
   const q = $('#qSearch').value.toLowerCase();
   const list = S.clips.filter(c => !q || (c.name + c.shot + c.mood).toLowerCase().includes(q));
-  $('#clipList').innerHTML = list.slice(0, 80).map(c =>
+  $('#clipList').innerHTML = list.slice(0, 75).map(c =>
     `<div class="citem${S.selId === c.id ? ' on' : ''}" data-id="${c.id}">
-      <div><b>${c.shot}</b><small>${c.name} · ${c.mood} · ${c.dur}s</small></div>
-      <span>${c.emo}%</span>
+      <div><b>${c.shot}</b><small>${c.name} · ${c.dur}s</small></div><span>${c.emo}%</span>
     </div>`
-  ).join('') + (list.length > 80 ? `<div class="citem"><small>+ ${(list.length - 80).toLocaleString()} more clips</small></div>` : '');
+  ).join('');
+  $('#scriptList').innerHTML = S.tl.slice(0, 75).map(c =>
+    `<div class="citem${S.selId === c.id ? ' on' : ''}" data-id="${c.id}">
+      <div><b>${fmt(c.start)} · ${c.shot}</b><small>${c.line || '(Visual Scene)'}</small></div>
+    </div>`
+  ).join('');
 }
 
 function findCut(t) {
@@ -113,11 +118,55 @@ function findCut(t) {
   return S.tl[0] || null;
 }
 
+function drawStyledScene(ctx, w, h, cut, p) {
+  const lut = LUTS[S.lut], st = cut.style || 'mountain';
+  const g = ctx.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, st === 'neon' ? '#090418' : st === 'space' ? '#02040a' : lut.a);
+  g.addColorStop(.6, st === 'neon' ? '#3b0764' : `hsl(${cut.hue}, 46%, 22%)`);
+  g.addColorStop(1, st === 'neon' ? '#db2777' : lut.b);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+
+  ctx.fillStyle = 'rgba(255,255,255,.55)';
+  STARS.forEach(([sx, sy, r]) => ctx.fillRect((sx * w + p * (st === 'space' ? 60 : 18)) % w, sy * h, r, r));
+
+  const fx = w * (.26 + p * .48), fy = h * (.35 + Math.sin(p * Math.PI) * .06);
+  const rad = ctx.createRadialGradient(fx, fy, 8, fx, fy, w * .38);
+  rad.addColorStop(0, st === 'neon' ? '#67e8f9' : lut.sun);
+  rad.addColorStop(.3, (st === 'neon' ? '#ec4899' : lut.sun) + '55');
+  rad.addColorStop(1, 'transparent');
+  ctx.fillStyle = rad; ctx.fillRect(0, 0, w, h);
+
+  if (st === 'neon') {
+    // Glowing city skyline + rain streaks
+    for (let i = 0; i < 16; i++) {
+      const bw = w / 16, bh = h * (.22 + ((i * 37) % 30) / 100);
+      ctx.fillStyle = '#090614'; ctx.fillRect(i * bw, h - bh, bw - 2, bh);
+      ctx.fillStyle = i % 2 ? '#22d3ee55' : '#f472b655';
+      ctx.fillRect(i * bw + 6, h - bh + 12, bw - 14, 4);
+    }
+    ctx.fillStyle = 'rgba(103,232,249,.35)';
+    for (let i = 0; i < 20; i++) ctx.fillRect(((i * 83 + p * 260) % w), ((i * 61 + p * 420) % h), 1.5, 16);
+  } else if (st === 'ocean') {
+    ctx.fillStyle = 'rgba(10,25,47,.65)'; ctx.fillRect(0, h * .64, w, h * .36);
+    ctx.fillStyle = 'rgba(253,230,138,.25)';
+    for (let i = 0; i < 9; i++) ctx.fillRect(fx - 55 + Math.sin(p * 10 + i) * 20, h * (.68 + i * .032), 110 - i * 10, 2.5);
+  } else if (st !== 'space') {
+    ctx.fillStyle = 'rgba(15,20,32,.55)';
+    ctx.beginPath(); ctx.moveTo(0, h);
+    for (let x = 0; x <= w; x += w / 6) ctx.lineTo(x, h * (.62 + Math.sin(x * .01 + cut.id + p) * .08));
+    ctx.lineTo(w, h); ctx.fill();
+    ctx.fillStyle = lut.hill;
+    ctx.beginPath(); ctx.moveTo(0, h);
+    for (let x = 0; x <= w; x += w / 5) ctx.lineTo(x, h * (.74 + Math.cos(x * .012 + p * 1.5) * .07));
+    ctx.lineTo(w, h); ctx.fill();
+  }
+}
+
 function drawFrame() {
   const cv = $('#cv'), ctx = cv.getContext('2d');
   const tw = S.aspect === .56 ? 360 : 1024, th = S.aspect === .56 ? 640 : Math.round(1024 / S.aspect);
   if (cv.width !== tw || cv.height !== th) { cv.width = tw; cv.height = th; }
-  const w = cv.width, h = cv.height, cut = findCut(S.cur), lut = LUTS[S.lut];
+  const w = cv.width, h = cv.height, cut = findCut(S.cur);
 
   cv.style.filter = `contrast(${S.con}%) saturate(${S.sat}%) brightness(${S.exp}%)${S.lut === 'noir' ? ' grayscale(1)' : ''}`;
   ctx.fillStyle = '#050608'; ctx.fillRect(0, 0, w, h);
@@ -128,28 +177,7 @@ function drawFrame() {
     if (S.activeVid !== cut.url) { S.activeVid = cut.url; vid.src = cut.url; vid.play().catch(() => {}); }
     if (vid.readyState >= 2) ctx.drawImage(vid, 0, 0, w, h);
   } else {
-    const g = ctx.createLinearGradient(0, 0, 0, h);
-    g.addColorStop(0, lut.a); g.addColorStop(.6, `hsl(${cut.hue}, 46%, 24%)`); g.addColorStop(1, lut.b);
-    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
-
-    ctx.fillStyle = 'rgba(255,255,255,.45)';
-    STARS.forEach(([sx, sy, r]) => ctx.fillRect((sx * w + p * 18) % w, sy * h, r, r));
-
-    const fx = w * (.26 + p * .48), fy = h * (.35 + Math.sin(p * Math.PI) * .06);
-    const rad = ctx.createRadialGradient(fx, fy, 8, fx, fy, w * .38);
-    rad.addColorStop(0, lut.sun); rad.addColorStop(.25, lut.sun + '66'); rad.addColorStop(1, 'transparent');
-    ctx.fillStyle = rad; ctx.fillRect(0, 0, w, h);
-
-    ctx.fillStyle = 'rgba(15,20,32,.55)';
-    ctx.beginPath(); ctx.moveTo(0, h);
-    for (let x = 0; x <= w; x += w / 6) ctx.lineTo(x, h * (.62 + Math.sin(x * .01 + cut.id + p) * .08));
-    ctx.lineTo(w, h); ctx.fill();
-
-    ctx.fillStyle = lut.hill;
-    ctx.beginPath(); ctx.moveTo(0, h);
-    for (let x = 0; x <= w; x += w / 5) ctx.lineTo(x, h * (.74 + Math.cos(x * .012 + p * 1.5) * .07));
-    ctx.lineTo(w, h); ctx.fill();
-
+    drawStyledScene(ctx, w, h, cut, p);
     if (S.trans !== 'cut' && p < .14) {
       ctx.fillStyle = S.trans === 'whip' ? `rgba(255,220,160,${(.14 - p) * 2.5})` : `rgba(0,0,0,${(.14 - p) * 6})`;
       ctx.fillRect(0, 0, w, h);
@@ -166,6 +194,7 @@ function drawFrame() {
   }
 
   $('#hTc').textContent = fmt(S.cur);
+  $('#vScore').textContent = `Virality: ${cut.emo}/100`;
   $('#subBox').textContent = ($('#chkSub').checked && cut.line) ? cut.line : '';
   $('#subBox').style.display = $('#subBox').textContent ? 'block' : 'none';
   $('#scrub').value = S.dur ? Math.round((S.cur / S.dur) * 1000) : 0;
@@ -247,12 +276,12 @@ function ingestFiles(files) {
   const list = [...files].filter(f => f.type.startsWith('video/') || f.type.startsWith('audio/'));
   if (!list.length) return;
   S.clips = list.map((f, i) => ({
-    id: i + 1, name: f.name, shot: SHOTS[i % SHOTS.length], mood: MOODS[i % MOODS.length],
-    act: (i % 3) + 1, dur: 6 + (i % 6), emo: 74 + (i % 24), hue: (i * 45) % 360,
+    id: i + 1, name: f.name, shot: SHOTS[i % SHOTS.length], style: STYLES[i % STYLES.length], mood: MOODS[i % MOODS.length],
+    act: (i % 3) + 1, dur: 6 + (i % 6), emo: 78 + (i % 20), hue: (i * 45) % 360,
     line: LINES[i % LINES.length], url: URL.createObjectURL(f)
   }));
   $('#projName').textContent = `${list.length} Uploaded Clips`;
-  autoEdit(); openPanel('media');
+  autoEdit(); openPanel('ai');
 }
 
 function exportFilm() {
@@ -283,7 +312,8 @@ $$('.apill').forEach(b => b.onclick = () => {
   $$('.apill').forEach(x => x.classList.remove('on')); b.classList.add('on');
   S.aspect = +b.dataset.a; drawFrame();
 });
-$('#btnAuto').onclick = autoEdit;
+$('#btnAuto').onclick = () => autoEdit(false);
+$('#btnRemoveSil').onclick = () => autoEdit(true);
 $('#btnExportOpen').onclick = () => openPanel('export');
 $('#btnRender').onclick = exportFilm;
 $('#btnEdl').onclick = () => {
@@ -294,7 +324,7 @@ $('#btnEdl').onclick = () => {
 };
 $('#btnGen').onclick = () => {
   const txt = $('#genPrompt').value.trim() || 'Golden Hour Horizon';
-  S.clips.unshift({ id: Date.now(), name: txt.slice(0, 18) + '.mp4', shot: txt.split(' ')[0] + ' Scene', mood: 'Wonder', act: 2, dur: 8, emo: 96, hue: Math.floor(Math.random() * 360), line: `“${txt}”`, url: null });
+  S.clips.unshift({ id: Date.now(), name: txt.slice(0, 18) + '.mp4', shot: txt.split(' ')[0] + ' Scene', style: $('#genStyle').value, mood: 'Wonder', act: 2, dur: 8, emo: 97, hue: Math.floor(Math.random() * 360), line: `“${txt}”`, url: null });
   $('#genPrompt').value = ''; autoEdit();
 };
 $('#btnPlay').onclick = () => setPlay(!S.play);
@@ -303,9 +333,10 @@ $('#btnNext').onclick = () => { S.cur = Math.min(S.dur, S.cur + 10); drawFrame()
 $('#scrub').oninput = e => { S.cur = (e.target.value / 1000) * S.dur; drawFrame(); drawTL(); };
 $('#tlZoom').oninput = e => { S.zoom = +e.target.value; drawTL(); };
 $('#selRate').onchange = e => { S.rate = +e.target.value; };
-$('#qSearch').oninput = renderClips;
+$('#qSearch').oninput = renderLists;
 $('#selPace').onchange = e => { S.pace = e.target.value; autoEdit(); };
 $('#selTrans').onchange = e => { S.trans = e.target.value; drawFrame(); };
+$('#selCapStyle').onchange = e => { $('#subBox').className = 'sub ' + e.target.value; };
 $('#selScore').onchange = e => { S.scoreMood = e.target.value; if (S.oscs.length) { const c = CHORDS[S.scoreMood]; S.oscs.forEach((o, i) => o.frequency.value = c[i]); } };
 $('#rngJL').oninput = e => { S.jl = +e.target.value; $('#vJL').textContent = S.jl + 'ms'; };
 $('#rngExp').oninput = e => { S.exp = +e.target.value; $('#vExp').textContent = S.exp + '%'; drawFrame(); };
@@ -313,7 +344,7 @@ $('#rngCon').oninput = e => { S.con = +e.target.value; $('#vCon').textContent = 
 $('#rngSat').oninput = e => { S.sat = +e.target.value; $('#vSat').textContent = S.sat + '%'; drawFrame(); };
 $('#rngVol').oninput = e => { S.vol = e.target.value / 100; $('#vVol').textContent = e.target.value + '%'; toggleAudio(S.play); };
 $('#inpTitle').oninput = e => { S.title = e.target.value.toUpperCase(); drawFrame(); };
-$('#inpSub').oninput = e => { const c = S.tl.find(x => x.id === S.selId); if (c) { c.line = e.target.value; drawFrame(); } };
+$('#inpSub').oninput = e => { const c = S.tl.find(x => x.id === S.selId); if (c) { c.line = e.target.value; drawFrame(); renderLists(); } };
 $('#chkSub').onchange = drawFrame; $('#chkGrain').onchange = drawFrame;
 $('#chkAudio').onchange = () => toggleAudio(S.play);
 $('#btnTheater').onclick = () => $('#vp').requestFullscreen?.();
@@ -324,19 +355,24 @@ $('#btnSplit').onclick = () => {
 };
 $('#btnDel').onclick = () => {
   if (!S.selId) return; S.tl = S.tl.filter(c => c.id !== S.selId); S.selId = null;
-  retime(); renderClips(); drawTL(); drawFrame();
+  retime(); renderLists(); drawTL(); drawFrame();
+};
+$('#btnDup').onclick = () => {
+  const cut = S.tl.find(c => c.id === S.selId); if (!cut) return;
+  const idx = S.tl.indexOf(cut); S.tl.splice(idx + 1, 0, { ...cut, id: Date.now() });
+  retime(); renderLists(); drawTL();
 };
 $('#tlCv').onclick = e => {
   if (!S.dur) return;
   const r = e.target.getBoundingClientRect(), win = S.dur / S.zoom, startT = Math.max(0, Math.min(S.dur - win, S.cur - win * .25));
   S.cur = Math.max(0, Math.min(S.dur, startT + ((e.clientX - r.left) / r.width) * win));
-  const hit = findCut(S.cur); if (hit) { S.selId = hit.id; $('#inpSub').value = hit.line; renderClips(); }
+  const hit = findCut(S.cur); if (hit) { S.selId = hit.id; $('#inpSub').value = hit.line; renderLists(); }
   drawFrame(); drawTL();
 };
-$('#clipList').onclick = e => {
+$('#clipList').onclick = $('#scriptList').onclick = e => {
   const row = e.target.closest('.citem[data-id]'); if (!row) return;
   const cut = S.tl.find(c => c.id === +row.dataset.id);
-  if (cut) { S.cur = cut.start; S.selId = cut.id; $('#inpSub').value = cut.line; renderClips(); drawFrame(); drawTL(); }
+  if (cut) { S.cur = cut.start; S.selId = cut.id; $('#inpSub').value = cut.line; renderLists(); drawFrame(); drawTL(); }
 };
 $('#fileIn').onchange = e => ingestFiles(e.target.files);
 $('#dropBox').ondragover = e => { e.preventDefault(); $('#dropBox').classList.add('drag'); };

@@ -3,96 +3,99 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Autonomous Cinema — AI Film &amp; Video Studio</title>
+  <title>Autonomous Cinema — AI Film &amp; Video Editing Suite</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <!-- Clean Top App Bar -->
   <header class="topbar">
     <div class="brand">
       <div class="logo">▶</div>
       <div>
         <strong>Autonomous Cinema</strong>
-        <span class="sub-tag">Studio</span>
+        <span class="sub-tag">All-in-One AI Studio</span>
       </div>
     </div>
 
     <div class="proj-pill" id="projName">3-Hour Feature Film · 1,440 Clips</div>
 
     <div class="top-actions">
-      <label class="btn ghost">
-        <span>＋ Upload Videos</span>
-        <input type="file" id="fileIn" multiple accept="video/*,audio/*" hidden />
-      </label>
-      <button class="btn tonal" id="btnAuto">✨ Auto-Edit Film</button>
-      <button class="btn primary" id="btnExportOpen">⬇ Export &amp; Deploy</button>
+      <label class="btn ghost">＋ Upload Videos<input type="file" id="fileIn" multiple accept="video/*,audio/*" hidden /></label>
+      <button class="btn tonal" id="btnRemoveSil">🪄 Trim Silences</button>
+      <button class="btn tonal" id="btnAuto">⚡ Auto-Edit All</button>
+      <button class="btn primary" id="btnExportOpen">⬇ Export Film</button>
     </div>
   </header>
 
   <div class="app">
-    <!-- Left Icon Rail (Easy Navigation) -->
     <nav class="rail" aria-label="Studio Tools">
-      <button class="rail-btn on" data-panel="templates"><span>🎬</span><small>Templates</small></button>
-      <button class="rail-btn" data-panel="media"><span>📁</span><small>Media &amp; AI</small></button>
-      <button class="rail-btn" data-panel="edit"><span>✂️</span><small>Auto-Edit</small></button>
+      <button class="rail-btn on" data-panel="templates"><span>🎬</span><small>Projects</small></button>
+      <button class="rail-btn" data-panel="ai"><span>✨</span><small>AI Gen</small></button>
+      <button class="rail-btn" data-panel="script"><span>📝</span><small>Script</small></button>
+      <button class="rail-btn" data-panel="captions"><span>💬</span><small>Captions</small></button>
       <button class="rail-btn" data-panel="color"><span>🎨</span><small>Color</small></button>
       <button class="rail-btn" data-panel="audio"><span>🎵</span><small>Audio</small></button>
-      <button class="rail-btn" data-panel="export"><span>🚀</span><small>Deploy</small></button>
+      <button class="rail-btn" data-panel="export"><span>🚀</span><small>Export</small></button>
     </nav>
 
-    <!-- Tool Drawer (Clean, Understandable Controls) -->
     <aside class="drawer">
-      <!-- 1. Templates -->
+      <!-- 1. Projects & Templates -->
       <section class="pane" id="pane-templates">
-        <h3>Choose a Project</h3>
-        <p class="hint">Start with a ready-made cinema pipeline or upload your own clips.</p>
+        <h3>Start a Project</h3>
+        <p class="hint">Pick a cinema workflow or drop your own videos anywhere.</p>
         <div class="card-grid">
-          <button class="tcard on" data-tpl="feature">
-            <strong>🎬 3-Hour Feature Film</strong>
-            <span>1,440 scenes · 3-Act storytelling</span>
-          </button>
-          <button class="tcard" data-tpl="doc">
-            <strong>📽 Documentary / YouTube</strong>
-            <span>360 scenes · Narrative pacing</span>
-          </button>
-          <button class="tcard" data-tpl="reels">
-            <strong>📱 Viral Reels &amp; Shorts</strong>
-            <span>9:16 Vertical · Fast energetic cuts</span>
-          </button>
-          <button class="tcard" data-tpl="batch">
-            <strong>⚡ 2,500-Video Batch</strong>
-            <span>High-speed automated assembly</span>
-          </button>
+          <button class="tcard on" data-tpl="feature"><strong>🎬 3-Hour Feature Film</strong><span>1,440 scenes · 3-Act human pacing</span></button>
+          <button class="tcard" data-tpl="doc"><strong>📽 YouTube / Documentary</strong><span>360 scenes · Narrative &amp; B-Roll</span></button>
+          <button class="tcard" data-tpl="reels"><strong>📱 Viral Shorts / Reels</strong><span>9:16 Auto-Reframe · High retention</span></button>
+          <button class="tcard" data-tpl="batch"><strong>⚡ 2,500-Video Batch</strong><span>Parallel automated assembly</span></button>
         </div>
         <div class="stat-box">
           <div><b id="stClips">1,440</b><span>Clips</span></div>
           <div><b id="stDur">03:00:00</b><span>Runtime</span></div>
-          <div><b id="stSpeed">0/s</b><span>Edit Speed</span></div>
+          <div><b id="stSpeed">0/s</b><span>Speed</span></div>
         </div>
       </section>
 
-      <!-- 2. Media & AI Generate -->
-      <section class="pane hidden" id="pane-media">
-        <h3>Media &amp; AI Generator</h3>
+      <!-- 2. Runway-Style AI Video Generator + Media -->
+      <section class="pane hidden" id="pane-ai">
+        <h3>AI Scene Generator &amp; Media</h3>
         <div class="drop-box" id="dropBox">
-          <strong>Drop Videos or Audio Here</strong>
-          <span>MP4, MOV, WebM, MP3 — unlimited clips</span>
+          <strong>Drop MP4 / MOV / WebM / Audio</strong>
+          <span>Or generate cinema scenes below</span>
         </div>
-        <div class="gen-box">
-          <label>Generate New Cinema Scene</label>
-          <input id="genPrompt" placeholder="e.g. Golden sunset over ocean..." />
-          <button class="btn primary full" id="btnGen">✨ Generate &amp; Add to Film</button>
+        <div class="field">
+          <label>Scene Prompt</label>
+          <input id="genPrompt" placeholder="e.g. Cyberpunk neon rain street, Ocean sunset..." />
         </div>
-        <input id="qSearch" class="search" placeholder="Search clips by name or mood..." />
+        <div class="row2">
+          <div class="field">
+            <label>Visual Style</label>
+            <select id="genStyle">
+              <option value="ocean">Ocean Sunset</option>
+              <option value="neon">Neon City Rain</option>
+              <option value="mountain">Mountain Sunrise</option>
+              <option value="space">Starlight Odyssey</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Camera Motion</label>
+            <select id="genCam">
+              <option value="glide">Steadicam Glide</option>
+              <option value="zoom">Slow Push-In</option>
+              <option value="orbit">Aerial Orbit</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn primary full" id="btnGen">✨ Generate &amp; Insert Scene</button>
+        <input id="qSearch" class="search" placeholder="Filter clips..." />
         <div class="clip-list" id="clipList"></div>
       </section>
 
-      <!-- 3. Auto-Edit & Story -->
-      <section class="pane hidden" id="pane-edit">
-        <h3>Smart Director</h3>
-        <p class="hint">Make your film feel natural, emotional, and engaging for viewers.</p>
+      <!-- 3. Descript-Style Script & Auto-Edit -->
+      <section class="pane hidden" id="pane-script">
+        <h3>Script-Based Editing</h3>
+        <p class="hint">Click any line to jump to that scene, or edit text directly.</p>
         <div class="field">
-          <label>Storytelling Mood</label>
+          <label>Storytelling Pacing</label>
           <select id="selPace">
             <option value="joyful">Joyful &amp; Uplifting</option>
             <option value="theatrical">Theatrical 3-Act</option>
@@ -100,6 +103,26 @@
             <option value="action">Fast &amp; Energetic</option>
           </select>
         </div>
+        <div class="field"><label>J/L-Cut Overlap: <b id="vJL">750ms</b></label><input type="range" id="rngJL" min="0" max="2000" step="50" value="750" /></div>
+        <div class="clip-list" id="scriptList"></div>
+      </section>
+
+      <!-- 4. CapCut / Veed Kinetic Captions & Titles -->
+      <section class="pane hidden" id="pane-captions">
+        <h3>Kinetic Captions &amp; Titles</h3>
+        <p class="hint">Style subtitles so viewers stay engaged.</p>
+        <div class="field">
+          <label>Caption Style</label>
+          <select id="selCapStyle">
+            <option value="cinema">Minimal Cinema</option>
+            <option value="karaoke">Viral Yellow Pop</option>
+            <option value="neon">Cyber Glow</option>
+            <option value="box">Clean Studio Box</option>
+          </select>
+        </div>
+        <div class="field"><label>Opening Film Title</label><input id="inpTitle" value="THE GOLDEN HORIZON" /></div>
+        <div class="field"><label>Edit Selected Subtitle</label><input id="inpSub" placeholder="Select a clip to edit subtitle..." /></div>
+        <label class="switch"><input type="checkbox" id="chkSub" checked /> Show Titles &amp; Captions</label>
         <div class="field">
           <label>Scene Transitions</label>
           <select id="selTrans">
@@ -108,39 +131,25 @@
             <option value="whip">Warm Light Flash</option>
           </select>
         </div>
-        <div class="field">
-          <label>Smooth Audio Overlap (J/L-Cut): <b id="vJL">750ms</b></label>
-          <input type="range" id="rngJL" min="0" max="2000" step="50" value="750" />
-        </div>
-        <div class="field">
-          <label>Film Title</label>
-          <input id="inpTitle" value="THE GOLDEN HORIZON" />
-        </div>
-        <div class="field">
-          <label>Selected Clip Subtitle</label>
-          <input id="inpSub" placeholder="Click any clip to edit subtitle..." />
-        </div>
-        <label class="switch"><input type="checkbox" id="chkSub" checked /> Show Titles &amp; Subtitles</label>
-        <label class="switch"><input type="checkbox" id="chk180" checked /> Continuity &amp; Eye-Line Match</label>
       </section>
 
-      <!-- 4. Color Looks -->
+      <!-- 5. DaVinci-Style Color Looks -->
       <section class="pane hidden" id="pane-color">
-        <h3>Cinema Color Looks</h3>
-        <p class="hint">Click a look to grade the entire film instantly.</p>
+        <h3>Cinema Color Grading</h3>
+        <p class="hint">One-click film print looks and live adjustments.</p>
         <div class="lut-grid" id="lutGrid"></div>
         <div class="field"><label>Brightness: <b id="vExp">104%</b></label><input type="range" id="rngExp" min="75" max="135" value="104" /></div>
-        <div class="field"><label>Contrast: <b id="vCon">112%</b></label><input type="range" id="rngCon" min="80" max="145" value="112" /></div>
-        <div class="field"><label>Color Richness: <b id="vSat">118%</b></label><input type="range" id="rngSat" min="0" max="165" value="118" /></div>
-        <label class="switch"><input type="checkbox" id="chkGrain" checked /> 35mm Film Texture</label>
+        <div class="field"><label>Contrast: <b id="vCon">114%</b></label><input type="range" id="rngCon" min="80" max="145" value="114" /></div>
+        <div class="field"><label>Saturation: <b id="vSat">118%</b></label><input type="range" id="rngSat" min="0" max="165" value="118" /></div>
+        <label class="switch"><input type="checkbox" id="chkGrain" checked /> 35mm Film Grain</label>
       </section>
 
-      <!-- 5. Music & Audio -->
+      <!-- 6. Studio Sound & Score -->
       <section class="pane hidden" id="pane-audio">
-        <h3>Music &amp; Sound Mix</h3>
-        <p class="hint">Automatic cinema score that rises and falls with your story.</p>
+        <h3>Studio Sound &amp; Score</h3>
+        <p class="hint">Dynamic cinema music that adapts to every act.</p>
         <div class="field">
-          <label>Background Score Mood</label>
+          <label>Music Mood</label>
           <select id="selScore">
             <option value="uplift">Inspiring &amp; Happy</option>
             <option value="warm">Warm Acoustic Pad</option>
@@ -148,38 +157,41 @@
             <option value="chill">Relaxed Storyteller</option>
           </select>
         </div>
-        <div class="field"><label>Music Volume: <b id="vVol">35%</b></label><input type="range" id="rngVol" min="0" max="100" value="35" /></div>
+        <div class="field"><label>Score Volume: <b id="vVol">35%</b></label><input type="range" id="rngVol" min="0" max="100" value="35" /></div>
         <label class="switch"><input type="checkbox" id="chkAudio" checked /> Enable Cinema Score</label>
-        <label class="switch"><input type="checkbox" id="chkDuck" checked /> Auto-Balance Loudness (-14 LUFS)</label>
+        <label class="switch"><input type="checkbox" id="chkDuck" checked /> Studio Auto-Duck (-14 LUFS)</label>
       </section>
 
-      <!-- 6. Export & Deploy -->
+      <!-- 7. Export & Deploy -->
       <section class="pane hidden" id="pane-export">
-        <h3>Export &amp; Deploy</h3>
-        <p class="hint">Render a playable video file or download your studio project.</p>
+        <h3>Export &amp; Publish</h3>
+        <p class="hint">Render a playable film or export your timeline.</p>
         <button class="btn primary full" id="btnRender">⬇ Download Film (.webm)</button>
         <button class="btn tonal full" id="btnEdl">📄 Download Timeline (JSON)</button>
         <div class="export-status" id="expStatus">Ready to export</div>
       </section>
     </aside>
 
-    <!-- Main Workspace: Player + Timeline -->
+    <!-- Center Stage: Monitor + Timeline -->
     <main class="workspace">
       <section class="player-wrap">
         <div class="player-bar">
-          <div class="aspect-pills" id="aspectPills">
+          <div class="aspect-pills">
             <button class="apill on" data-a="2.39">2.39:1 Cinema</button>
             <button class="apill" data-a="1.77">16:9 HD</button>
             <button class="apill" data-a="0.56">9:16 Reels</button>
           </div>
-          <div class="tc-badge" id="hTc">00:00:00</div>
+          <div class="bar-mid">
+            <span class="score-pill" id="vScore">Virality: 94/100</span>
+            <span class="tc-badge" id="hTc">00:00:00</span>
+          </div>
           <button class="btn sm ghost" id="btnTheater">⛶ Fullscreen</button>
         </div>
 
         <div class="viewport" id="vp">
           <canvas id="cv" width="1024" height="428"></canvas>
           <video id="vid" playsinline crossorigin="anonymous" hidden></video>
-          <div class="sub" id="subBox"></div>
+          <div class="sub cinema" id="subBox"></div>
         </div>
 
         <div class="controls">
@@ -191,16 +203,17 @@
             <option value="1">1× Speed</option>
             <option value="1.5">1.5×</option>
             <option value="2">2×</option>
+            <option value="0.5">0.5×</option>
           </select>
         </div>
       </section>
 
-      <!-- Visual Timeline -->
       <section class="timeline-wrap">
         <div class="tl-bar">
           <div class="tl-actions">
-            <button class="btn sm ghost" id="btnSplit">✂ Split Clip</button>
-            <button class="btn sm ghost" id="btnDel">🗑 Remove</button>
+            <button class="btn sm ghost" id="btnSplit">✂ Split</button>
+            <button class="btn sm ghost" id="btnDel">🗑 Delete</button>
+            <button class="btn sm ghost" id="btnDup">⧉ Duplicate</button>
             <span class="tl-info" id="tlInfo">0 scenes</span>
           </div>
           <div class="tl-zoom">
